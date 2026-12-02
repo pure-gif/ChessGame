@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f0e5">
+<title>A Little Game For Ain</title>
+<style>
+:root{--cream:#f8f0e5;--paper:#fffdf9;--brown:#654333;--soft:#ead6c0;--accent:#a96d50;--light:#e9c99b;--dark:#98633e;--ink:#493326}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Georgia,"Times New Roman",serif;color:var(--ink);background:var(--cream)}
+body{min-height:100dvh;background:radial-gradient(ellipse at top,#fffdf8 0%,#f8f0e5 70%)}
+button,input{font:inherit}button{cursor:pointer;touch-action:manipulation}
+.screen{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:clamp(12px,3vw,30px)}
+.card{width:min(100%,760px);background:var(--paper);border:1px solid #f0e7dc;border-radius:clamp(18px,4vw,28px);padding:clamp(22px,5vw,44px);box-shadow:0 18px 50px #6d4a3020;text-align:center}
+.eyebrow{font:700 11px/1.4 Arial,sans-serif;letter-spacing:2px;text-transform:uppercase;color:#b08a6b}
+h1{font-size:clamp(29px,6vw,44px);line-height:1.15;margin:12px 0;color:#583b2c}
+.welcome p{font-size:clamp(15px,3.5vw,18px);line-height:1.65;margin:8px 0;color:#6b5749}
+.btn{border:0;border-radius:12px;padding:13px 20px;background:var(--brown);color:white;font-weight:700;box-shadow:0 4px 0 #4b3023;transition:transform .15s,box-shadow .15s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #4b3023}
+.btn.soft{background:#ead9c7;color:#654333;box-shadow:0 4px 0 #d6bda3}
+.btn-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.game-screen{display:block;padding:clamp(10px,2.5vw,24px);width:100%;max-width:1040px;margin:0 auto}
+.game-title{text-align:center;margin:6px 0 18px}
+.game-title h1{font-size:clamp(25px,5vw,36px);margin:0 0 5px}
+.game-title p{margin:0;color:#92745d;font-size:14px}
+.game-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,280px);gap:20px;align-items:start}
+.board-frame{background:#6e482e;padding:clamp(5px,1.4vw,12px);border-radius:15px;box-shadow:0 12px 30px #704a2d30;width:100%;max-width: min(100%, 680px);margin:auto}
+.board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));aspect-ratio:1;border:2px solid #54351f;overflow:hidden}
+.square{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;border:0;padding:0;min-width:0;user-select:none}
+.square.light{background:var(--light)}.square.dark{background:var(--dark)}
+.piece{font-family:"DejaVu Sans","Arial Unicode MS",serif;font-size:clamp(21px,7.2vw,58px);line-height:1;z-index:2}
+.white-piece .piece{color:#fffdf8;text-shadow:-1px -1px 1px #33271e,1px -1px 1px #33271e,-1px 1px 1px #33271e,1px 1px 1px #33271e,0 3px 3px #33271e88}
+.black-piece .piece{color:#29211b;text-shadow:0 1px 1px #fff4e5}
+.square.highlight-origin{box-shadow:inset 0 0 0 4px #f8e58b}
+.square.highlight-target:after{content:"";position:absolute;width:35%;height:35%;border-radius:50%;background:#fff4a8b5;border:2px solid #6b5428;z-index:1}
+.square.highlight-target.has-piece:after{width:82%;height:82%;background:transparent;border:4px solid #f8e58b}
+.square.selected{box-shadow:inset 0 0 0 4px #fff6bd}
+.square:focus-visible{outline:3px solid white;outline-offset:-3px;z-index:4}
+.coord{position:absolute;font:700 clamp(8px,1.8vw,11px) Arial,sans-serif;opacity:.65;z-index:3}
+.rank{top:2px;left:3px}.file{bottom:2px;right:3px}
+.light .coord{color:#7a4e30}.dark .coord{color:#f8e6ca}
+.panel{background:#fffaf3;border:1px solid #ead8c3;border-radius:18px;padding:20px;box-shadow:0 8px 24px #704a2d14}
+.panel h2{font-size:23px;margin:0 0 13px;color:#70462e}
+.player{display:flex;align-items:center;gap:10px;margin:10px 0;font:14px Arial,sans-serif}
+.player-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#f1dfc9;font-size:23px}
+.turn-card{background:#f7ead9;border-radius:12px;padding:13px;margin:15px 0}
+.turn-card strong{display:block;margin-bottom:6px}
+.status{font:14px/1.5 Arial,sans-serif;color:#84664e;min-height:45px}
+.panel .btn{width:100%;margin-top:8px}
+.guide{font:13px/1.55 Arial,sans-serif;color:#92745d;margin-top:13px}
+.modal-backdrop{position:fixed;inset:0;background:#38291fc9;display:flex;align-items:center;justify-content:center;padding:12px;z-index:20;overflow-y:auto}
+.modal{width:min(100%,520px);max-height:min(92dvh,850px);overflow:auto;background:#fffaf3;border:1px solid #ead8c3;border-radius:22px;padding:clamp(18px,4vw,28px);box-shadow:0 20px 60px #21160f55}
+.modal-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-top small{font:700 11px Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:#a17e61}
+.close{border:0;background:#f1e2d1;color:#70462e;border-radius:50%;width:36px;height:36px;font-size:21px}
+.question{font-size:clamp(20px,5vw,24px);line-height:1.4;margin:8px 0 17px;color:#70462e}
+.options{display:grid;gap:9px}
+.option{display:flex;align-items:flex-start;gap:11px;background:#f8eee2;border:1px solid #ead8c3;border-radius:12px;padding:12px;cursor:pointer;font:15px/1.45 Arial,sans-serif}
+.option:has(input:checked){background:#f1dfc9;border-color:#bd7655;box-shadow:0 0 0 2px #bd765522}
+.option input{margin-top:4px;accent-color:#bd7655;flex:0 0 auto}
+.other-input{display:block;width:100%;margin-top:8px;padding:10px;border:1px solid #d9c3aa;border-radius:8px;background:#fffdf9;color:var(--ink)}
+.error{font:13px Arial,sans-serif;color:#b24b3b;min-height:20px;margin-top:10px}
+.modal .btn{width:100%;margin-top:10px}
+.victory{width:min(100%,760px);margin:20px auto;background:#fffaf3;border:1px solid #ead8c3;border-radius:24px;padding:clamp(20px,5vw,38px);box-shadow:0 12px 35px #704a2d20;text-align:center}
+.victory h2{font-size:clamp(25px,5vw,38px);line-height:1.35;color:#70462e}
+.victory p{color:#92745d;line-height:1.6}
+.heart{font-size:40px}
+.summary{text-align:left;margin-top:20px;display:grid;gap:10px}
+.answer-card{background:#f8eee2;border-radius:12px;padding:14px}
+.answer-card strong{display:block;color:#80563a;margin-bottom:7px;line-height:1.4}
+.answer-card p{margin:0;color:#493326;white-space:pre-wrap;overflow-wrap:anywhere}
+.hidden{display:none!important}
+.letter-overlay{position:fixed;inset:0;background:#37261edb;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.letter-shell{width:min(100%,650px);position:relative}
+.letter-top{text-align:center;color:#ffe8d2;font:12px Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+.letter-paper{background:#fffaf0;border:1px solid #e9d6bd;border-radius:20px;padding:clamp(20px,5vw,40px);box-shadow:0 25px 70px #160d0980;animation:letterIn .6s cubic-bezier(.2,.8,.2,1) both;position:relative}
+.letter-paper:before{content:"♡";position:absolute;right:20px;top:12px;color:#d8a18c;font-size:28px}
+.letter-paper h2{font-size:28px;color:#80543c;margin:0 0 18px}
+.letter-body{white-space:pre-wrap;font-size:clamp(15px,3.5vw,17px);line-height:1.75;color:#5b4335;overflow-wrap:anywhere}
+.letter-actions{display:flex;justify-content:center;gap:10px;margin-top:16px;flex-wrap:wrap}
+@keyframes letterIn{from{opacity:0;transform:translateY(25px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){
+ .game-layout{grid-template-columns:1fr;gap:12px}
+ .panel{order:-1;padding:15px}
+ .panel h2{font-size:20px;margin-bottom:8px}
+ .player{display:inline-flex;margin:4px 12px 4px 0}
+ .turn-card{margin:9px 0;padding:11px}
+ .status{min-height:30px}
+ .guide{display:none}
+ .board-frame{max-width:min(100%, calc(100dvh - 250px));}
+ .game-screen{padding:10px}
+ .game-title{margin:3px 0 12px}
+}
+@media(max-width:420px){
+ .screen{padding:12px}
+ .welcome .card{padding:24px 18px}
+ .board-frame{max-width:100%}
+ .piece{font-size:clamp(20px,10vw,42px)}
+ .panel{padding:12px;border-radius:14px}
+ .panel .btn{padding:10px}
+ .turn-card{margin:7px 0}
+}
+</style>
+</head>
+<body>
+
+<section id="welcomeScreen" class="screen welcome">
+  <div class="card">
+    <div class="eyebrow">a little something from pura</div>
+    <h1>A Little Game For Ain</h1>
+    <p>Pura has prepared a special chess journey for you.</p>
+    <p>Answer a few heartfelt questions along the way to unlock each move.</p>
+    <p>Let's play until checkmate. <span style="color:#d77b91">♥</span></p>
+    <div class="btn-row"><button id="startBtn" class="btn">Start Game</button></div>
+  </div>
+</section>
+
+<section id="gameScreen" class="game-screen hidden">
+  <div class="game-title">
+    <h1>A Little Game For Ain</h1>
+    <p>A little chess, a little honesty, and a few questions from Pura ♡</p>
+  </div>
+  <div class="game-layout">
+    <div class="board-frame"><div id="board" class="board" aria-label="Chessboard"></div></div>
+    <aside class="panel">
+      <h2>Our little game</h2>
+      <div class="player"><div class="player-icon">♙</div><div><strong>Ain</strong><br><small>White pieces</small></div></div>
+      <div class="player"><div class="player-icon">♟</div><div><strong>Pura</strong><br><small>Black pieces</small></div></div>
+      <div class="turn-card"><strong id="turnLabel">Turn 1 · Ain to move</strong><div id="status" class="status">A little question is waiting for you.</div></div>
+      <button id="reopenBtn" class="btn soft">Reopen Question</button>
+      <div class="guide"><strong>How to play</strong><br>Answer the question first. Then click the glowing white piece and its glowing destination. Pura will play automatically.</div>
+    </aside>
+  </div>
+</section>
+
+<section id="victoryScreen" class="victory hidden">
+  <div class="heart">♕ ❤️ ♔</div>
+  <h2>CHECKMATE! Terima kasih Ain sebab sudi main sampai habis ❤️</h2>
+  <p>You did it, Ain! Thank you for answering every little question. These answers are precious.</p>
+  <div id="answerSummary" class="summary"></div>
+  <div class="btn-row">
+    <button id="copyBtn" class="btn">Copy Answers</button>
+    <button id="openLetterBtn" class="btn soft">Open the Letter 💌</button>
+    <button id="playAgainBtn" class="btn soft">Play Again</button>
+  </div>
+</section>
+
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <section class="modal" role="dialog" aria-modal="true" aria-labelledby="questionText">
+    <div class="modal-top"><small id="questionNumber">Question 1 of 7</small><button id="closeModalBtn" class="close" aria-label="Close question">×</button></div>
+    <h2 id="questionText" class="question"></h2>
+    <div id="options" class="options"></div>
+    <div id="answerError" class="error"></div>
+    <button id="submitAnswerBtn" class="btn">Submit Answer</button>
+  </section>
+</div>
+
+<div id="letterOverlay" class="letter-overlay hidden">
+  <div class="letter-shell">
+    <div class="letter-top">a letter from pura, with love ♡</div>
+    <article class="letter-paper">
+      <h2>A little letter for you</h2>
+      <div id="letterBody" class="letter-body"></div>
+    </article>
+    <div class="letter-actions">
+      <button id="closeLetterBtn" class="btn soft">Close Letter</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const questions=[
+{text:"hi , are you okay ?",type:"single",options:["mestilah okay, jangan risau.","okay, cuma perlukan sedikit masa.","masih terasa, tapi aku cuba."],other:true},
+{text:"Sebenarnya pura rasa bersalah dengan cara pura layan ain sebelum ni.",type:"single",options:["tahu, tapi aku nda ambil hati.","nda tahu, tapi aku hargai kau sedar.","tahu, cuma aku tunggu kau sendiri cakap."],other:true},
+{text:"boleh kah pura minta maaf atas segala perbuatan, kata-kata dan layanan buruk pura terhadap ain selama ni?",type:"single",options:["boleh, aku maafkan.","mestilah, kita sama-sama pernah buat silap.","aku hargai permintaan maaf mu."],other:true},
+{text:"Kau mau pergi mana Sabtu ni? (boleh pilih lebih daripada satu)",type:"multiple",options:["Ombak KLCC","Merdeka 118","Nak-Nak","KLCC","TRX Exchange","Pavilion Kuala Lumpur","Sunway Velocity","The Exchange TRX","Petaling Street","Bukit Bintang"],other:true},
+{text:"kalau kita jadi keluar, aktiviti apa yang kau mau buat?",type:"multiple",options:["jalan-jalan dan shopping.","makan-makan sampai kenyang.","ambil gambar dan buat memories.","tengok wayang.","cafe hopping.","window shopping sahaja."],other:true},
+{text:"akhir sekali, ada apa-apa yang kau mahu Pura tahu atau perbaiki dalam persahabatan kita?",type:"multiple",options:["belajar lebih menghargai.","jangan ikut emosi bila bercakap.","lebih memahami perasaan masing-masing.","jangan biarkan salah faham berpanjangan.","saya okay sahaja, just be yourself."],other:true},
+{text:"Masih sayang Pura ka?",type:"single",options:["YA","SANGAT SAYANG","SAYANG SELAMANYA","BILA JA AKU NDA SAYANG"],other:false}
+];
+
+const letterText=`hi babe 🤍
+
+first of all, aku mahu minta maaf dekat babe salah silap ku, cara ku layan babe, kata-kata ku dan semua lah benda yang mungkin pernah buat babe terasa hati. aku sedar yang selama ni babe banyak baik dengan aku, tapi kadang-kadang aku pula yang nda pandai hargai kebaikan tu dengan cara yang sepatutnya. aku tahu aku salah, and honestly aku ndmau ego pun sebab aku sayang tapi nda tahu kenapa aku susah sangat ya.
+
+aku harap babe jangan pernah rasa yang diri babe nda dihargai. babe deserve to be treated nicely, deserve to be happy and deserve all the good things in life. teruskan jadi diri babe yang baik tu, jangan terlalu fikirkan benda yang membebankan hati. semoga segala urusan babe dipermudahkan, rezeki sentiasa luas dan apa sahaja yang babe usahakan akan membuahkan hasil. keep being strong, babe! aku doakan yang baik-baik untuk babe selalu.
+
+and one more thing, jangan lupa sabtu ni. anggaplah ni kita rapatkan lepas kita macam jarang luangkan waktu , astu bergaduh HAHAHAH aku mahu spend time sama babe, deeptalk and have fun together. nda kesahla pergi mana pun, janji enjoy sama babe. aku akan siapkan kerja ku semua sebelum jalan sama babe.
+
+sekali lagi, i'm truly sorry, babe. aku nda janji aku akan jadi kawan yang sempurna tuk babe, tapi aku akan cuba jadi kawan yang lebih baik. thank you sebab selama ni baik dengan aku. take care, babe. lebyouuu missyouuu mmuaah !! 🤍`;
+
+const initialBoard=[
+["bR","bN","bB","bQ","bK","bB","bN","bR"],
+["bP","bP","bP","bP","bP","bP","bP","bP"],
+[null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,null,null],
+[null,null,null,null,null,null,null,null],
+["wP","wP","wP","wP","wP","wP","wP","wP"],
+["wR","wN","wB","wQ","wK","wB","wN","wR"]];
+const symbols={wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"};
+
+/* Legal's Mate move list. Black's Bxd1 is legal because Nf3 moves away to e5. */
+const moves=[
+[6,4,4,4],[1,4,3,4], // e4 e5
+[7,6,5,5],[1,3,2,3], // Nf3 d6
+[7,5,4,2],[0,2,4,6], // Bc4 Bg4
+[7,1,5,2],[1,7,2,7], // Nc3 h6
+[5,5,3,4],[4,6,7,3], // Nxe5 Bxd1
+[4,2,1,5],[0,4,1,4], // Bxf7+ Ke7
+[5,2,3,3]             // Nd5#
+];
+
+let board, qIndex, answers, drafts, moveReady, modalOpen, gameOver, selected;
+const $=id=>document.getElementById(id);
+function clone(b){return b.map(r=>r.slice())}
+function squareName(r,c){return String.fromCharCode(97+c)+(8-r)}
+
+function renderBoard(){
+ const el=$("board");el.innerHTML="";
+ const move=moves[qIndex*2],from=move?[move[0],move[1]]:null,to=move?[move[2],move[3]]:null;
+ for(let r=0;r<8;r++)for(let c=0;c<8;c++){
+  const s=document.createElement("button");s.className="square "+((r+c)%2===0?"light":"dark");s.setAttribute("aria-label",squareName(r,c));
+  const p=board[r][c];if(p){s.classList.add(p[0]==="w"?"white-piece":"black-piece");const span=document.createElement("span");span.className="piece";span.textContent=symbols[p];s.append(span)}
+  if(c===0){const coord=document.createElement("span");coord.className="coord rank";coord.textContent=8-r;s.append(coord)}
+  if(r===7){const coord=document.createElement("span");coord.className="coord file";coord.textContent=String.fromCharCode(97+c);s.append(coord)}
+  if(moveReady&&from&&r===from[0]&&c===from[1])s.classList.add("highlight-origin");
+  if(moveReady&&to&&r===to[0]&&c===to[1]){s.classList.add("highlight-target");if(p)s.classList.add("has-piece")}
+  if(selected&&selected[0]===r&&selected[1]===c)s.classList.add("selected");
+  s.addEventListener("click",()=>clickSquare(r,c));el.append(s);
+ }
+}
+
+function openQuestion(){
+ if(gameOver||qIndex>=7)return;
+ modalOpen=true;$("modalBackdrop").classList.remove("hidden");
+ const q=questions[qIndex],saved=drafts[qIndex];
+ $("questionNumber").textContent=`Question ${qIndex+1} of 7`;
+ $("questionText").textContent=q.text;$("answerError").textContent="";$("options").innerHTML="";
+ q.options.forEach(opt=>{
+  const label=document.createElement("label");label.className="option";
+  const input=document.createElement("input");input.type=q.type==="single"?"radio":"checkbox";input.name="answer";input.value=opt;
+  if(saved&&saved.selected.includes(opt))input.checked=true;
+  const span=document.createElement("span");span.textContent=opt;label.append(input,span);$("options").append(label);
+ });
+ if(q.other){
+  const label=document.createElement("label");label.className="option";
+  const input=document.createElement("input");input.type=q.type==="single"?"radio":"checkbox";input.name="answer";input.value="__other__";if(saved&&saved.otherSelected)input.checked=true;
+  const wrap=document.createElement("div");wrap.style.flex="1";const title=document.createElement("span");title.textContent="lain-lain:";
+  const field=document.createElement("input");field.type="text";field.className="other-input";field.placeholder="Tulis jawapan Ain di sini...";field.value=saved?saved.otherText:"";field.setAttribute("aria-label","Other answer");
+  field.addEventListener("input",()=>{input.checked=true;$("answerError").textContent=""});wrap.append(title,field);label.append(input,wrap);$("options").append(label);
+ }
+ $("submitAnswerBtn").onclick=submitAnswer;
+}
+function closeQuestion(){modalOpen=false;$("modalBackdrop").classList.add("hidden")}
+function submitAnswer(){
+ const q=questions[qIndex],checked=[...$("options").querySelectorAll('input[type="radio"],input[type="checkbox"]')].filter(x=>x.checked);
+ const other=$("options").querySelector(".other-input"),otherText=other?other.value.trim():"",otherSelected=checked.some(x=>x.value==="__other__");
+ const selectedAnswers=checked.filter(x=>x.value!=="__other__").map(x=>x.value);
+ if(otherSelected&&otherText)selectedAnswers.push("lain-lain: "+otherText);
+ if(!selectedAnswers.length){$("answerError").textContent="Pilih sekurang-kurangnya satu jawapan atau tulis jawapan lain ya ❤️";return}
+ answers[qIndex]=selectedAnswers.slice();drafts[qIndex]={selected:checked.filter(x=>x.value!=="__other__").map(x=>x.value),otherSelected,otherText};
+ moveReady=true;selected=null;closeQuestion();
+ $("status").textContent="Your answer is saved. Click the glowing white piece, then its glowing destination.";
+ renderBoard();
+}
+function clickSquare(r,c){
+ if(gameOver||modalOpen||!moveReady)return;
+ const m=moves[qIndex*2],from=[m[0],m[1]],to=[m[2],m[3]];
+ if(!selected){if(r===from[0]&&c===from[1]){selected=[r,c];renderBoard()}else $("status").textContent="Ain, choose the glowing white piece first.";return}
+ if(r===from[0]&&c===from[1]){selected=null;renderBoard();return}
+ if(r===to[0]&&c===to[1]){doWhiteMove(m);return}
+ $("status").textContent="Follow the glowing destination square for this turn.";
+}
+function applyMove(m){const [fr,fc,tr,tc]=m;const piece=board[fr][fc];if(!piece)throw new Error("Missing scripted piece at "+squareName(fr,fc));board[tr][tc]=piece;board[fr][fc]=null}
+function doWhiteMove(m){
+ applyMove(m);selected=null;moveReady=false;qIndex++;
+ renderBoard();
+ if(qIndex===7){showVictory();return}
+ $("turnLabel").textContent=`Turn ${qIndex+1} · Pura to move soon`;
+ $("status").textContent="Beautiful move, Ain. Pura is thinking...";
+ setTimeout(playBlackMove,800);
+}
+function playBlackMove(){
+ const black=moves[qIndex*2-1];applyMove(black);
+ $("turnLabel").textContent=`Turn ${qIndex+1} · Ain to move`;
+ $("status").textContent="Pura has moved. Your next little question is ready.";
+ renderBoard();openQuestion();
+}
+function showVictory(){
+ gameOver=true;moveReady=false;closeQuestion();$("gameScreen").classList.add("hidden");$("victoryScreen").classList.remove("hidden");
+ const summary=$("answerSummary");summary.innerHTML="";
+ questions.forEach((q,i)=>{const card=document.createElement("div");card.className="answer-card";const title=document.createElement("strong");title.textContent=`${i+1}. ${q.text}`;const p=document.createElement("p");p.textContent=answers[i]?answers[i].join("\n"):"(No answer)";card.append(title,p);summary.append(card)});
+}
+function answerText(){return questions.map((q,i)=>`${i+1}. ${q.text}\nAin's answer: ${answers[i]?answers[i].join("\n"):"(No answer)"}`).join("\n\n")}
+async function copyAnswers(){
+ const text=answerText(),button=$("copyBtn");try{await navigator.clipboard.writeText(text);button.textContent="Copied with love ❤️"}catch(e){const area=document.createElement("textarea");area.value=text;area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();const ok=document.execCommand("copy");area.remove();button.textContent=ok?"Copied with love ❤️":"Please copy the answers manually"}setTimeout(()=>button.textContent="Copy Answers",2200)
+}
+function resetGame(){
+ board=clone(initialBoard);qIndex=0;answers=Array(7).fill(null);drafts=Array(7).fill(null);moveReady=false;modalOpen=false;gameOver=false;selected=null;
+ $("welcomeScreen").classList.remove("hidden");$("gameScreen").classList.add("hidden");$("victoryScreen").classList.add("hidden");$("letterOverlay").classList.add("hidden");
+ $("turnLabel").textContent="Turn 1 · Ain to move";$("status").textContent="A little question is waiting for you.";renderBoard();
+}
+$("startBtn").addEventListener("click",()=>{$("welcomeScreen").classList.add("hidden");$("gameScreen").classList.remove("hidden");renderBoard();openQuestion()});
+$("reopenBtn").addEventListener("click",()=>{if(!moveReady&&!gameOver)openQuestion();else if(moveReady)$("status").textContent="Your answer is saved. Follow the glowing move on the board."});
+$("closeModalBtn").addEventListener("click",closeQuestion);
+$("copyBtn").addEventListener("click",copyAnswers);
+$("playAgainBtn").addEventListener("click",resetGame);
+$("openLetterBtn").addEventListener("click",()=>{$("letterBody").textContent=letterText;$("letterOverlay").classList.remove("hidden")});
+$("closeLetterBtn").addEventListener("click",()=>$("letterOverlay").classList.add("hidden"));
+$("letterOverlay").addEventListener("click",e=>{if(e.target===$("letterOverlay"))$("letterOverlay").classList.add("hidden")});
+board=clone(initialBoard);qIndex=0;answers=Array(7).fill(null);drafts=Array(7).fill(null);moveReady=false;modalOpen=false;gameOver=false;selected=null;renderBoard();
+</script>
+</body>
+</html>
